@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Instagram Analytics</title>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts for Modern Typography -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #0b0c10;
+      --card-bg: #141722;
+      --card-border: #24293e;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent-green: #10b981;
+      --accent-red: #ef4444;
+      --accent-purple: #6366f1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 850px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Header & Search Bar */
+    .search-box {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 0.75rem 1rem;
+      display: flex;
+      gap: 0.75rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .search-box input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-size: 1rem;
+      width: 100%;
+    }
+
+    .search-box button {
+      background: var(--accent-purple);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 1.25rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .search-box button:hover {
+      opacity: 0.9;
+    }
+
+    /* Primary Analytics Card */
+    .hero-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 2rem;
+      text-align: center;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .account-title {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .follower-count {
+      font-size: 3.8rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 0.25rem;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--accent-green);
+      letter-spacing: 1px;
+      margin-bottom: 1.5rem;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--accent-green);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--accent-green);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.3); opacity: 1; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+
+    .sub-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      border-top: 1px solid var(--card-border);
+      padding-top: 1.25rem;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+
+    /* Videos Section */
+    .section-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-top: 0.5rem;
+    }
+
+    .videos-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .video-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 1rem;
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .video-cover {
+      width: 80px;
+      height: 100px;
+      background-color: #24293e;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .video-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      width: 100%;
+    }
+
+    .video-desc {
+      font-size: 0.95rem;
+      color: var(--text-main);
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .video-metrics {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Chart Section */
+    .chart-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 1.5rem;
+    }
+
+    .chart-controls {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .chart-btn {
+      background: transparent;
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+
+    .chart-btn.active, .chart-btn:hover {
+      background: var(--accent-purple);
+      color: white;
+      border-color: var(--accent-purple);
+    }
+
+    .chart-container {
+      position: relative;
+      height: 280px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Search Bar -->
+    <div class="search-box">
+      <input type="text" id="usernameInput" placeholder="Enter Instagram Username (e.g. instagram)" value="instagram">
+      <button onclick="startTracking()">Track Live</button>
+    </div>
+
+    <!-- Live Counters -->
+    <div class="hero-card">
+      <div class="account-title" id="accountHandle">@instagram</div>
+      <div class="follower-count" id="followerCount">500,000,000</div>
+      <div class="live-badge"><div class="pulse-dot"></div> Live Telemetry</div>
+
+      <div class="sub-stats-grid">
+        <div class="stat-item">
+          <span class="stat-value" id="likesCount">12,450,200</span>
+          <span class="stat-label">Total Likes</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="savesCount">1,890,400</span>
+          <span class="stat-label">Total Saves</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="sharesCount">945,120</span>
+          <span class="stat-label">Total Shares</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5 Top Performing Videos -->
+    <div class="section-title">Top 5 Performing Videos</div>
+    <div class="videos-list" id="videosList">
+      <!-- Generated dynamically -->
+    </div>
+
+    <!-- Interactive Real-time Line Chart -->
+    <div class="chart-card">
+      <div class="chart-controls">
+        <button class="chart-btn active" onclick="switchChartMetric('followers', this)">Followers</button>
+        <button class="chart-btn" onclick="switchChartMetric('likes', this)">Likes</button>
+        <button class="chart-btn" onclick="switchChartMetric('saves', this)">Saves</button>
+        <button class="chart-btn" onclick="switchChartMetric('shares', this)">Shares</button>
+      </div>
+      <div class="chart-container">
+        <canvas id="analyticsChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State Store
+    let currentAccount = 'instagram';
+    let currentMetric = 'followers';
+    let updateInterval = null;
+
+    const dataStore = {
+      followers: 500000000,
+      likes: 12450200,
+      saves: 1890400,
+      shares: 945120,
+      history: {
+        timestamps: [],
+        followers: [],
+        likes: [],
+        saves: [],
+        shares: []
+      }
+    };
+
+    // Chart Setup
+    const ctx = document.getElementById('analyticsChart').getContext('2d');
+    const analyticsChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: dataStore.history.timestamps,
+        datasets: [{
+          label: 'Followers',
+          data: dataStore.history.followers,
+          borderWidth: 2,
+          pointRadius: 3,
+          tension: 0.2,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#9ca3af' } },
+          y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#9ca3af' } }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#141722',
+            titleColor: '#f3f4f6',
+            bodyColor: '#9ca3af',
+            borderColor: '#24293e',
+            borderWidth: 1
+          }
+        },
+        // Scriptable segment colors: Emerald Green if rising, Crimson Red if falling
+        segment: {
+          borderColor: ctx => (ctx.p1.parsed.y >= ctx.p0.parsed.y ? '#10b981' : '#ef4444'),
+          backgroundColor: ctx => (ctx.p1.parsed.y >= ctx.p0.parsed.y ? 'rgba(16, 185, 129, 0.08)' : 'rgba(239, 68, 68, 0.08)')
+        }
+      }
+    });
+
+    // Mock Video Data Generator
+    function renderVideos() {
+      const videosContainer = document.getElementById('videosList');
+      videosContainer.innerHTML = '';
+
+      const sampleCaptions = [
+        "Behind the scenes of our latest creative project 🚀✨ #design #creative",
+        "Top 5 tips to boost your workflow in 2026 🔥 Check this out!",
+        "A quick deep dive into modern aesthetic user interfaces 🎨💻",
+        "Unboxing the new setup essentials! What do you think? 👇",
+        "Weekend vibes and community highlights 🎉 Thanks for all the support!"
+      ];
+
+      for (let i = 0; i < 5; i++) {
+        const views = (Math.floor(Math.random() * 500) + 100) * 1000;
+        const likes = Math.floor(views * 0.12);
+        const saves = Math.floor(views * 0.03);
+
+        const cardHTML = `
+          <div class="video-card">
+            <svg class="video-cover" viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+              <rect width="100%" height="100%" fill="#24293e"/>
+              <polygon points="40,45 65,60 40,75" fill="#6366f1"/>
+            </svg>
+            <div class="video-info">
+              <div class="video-desc">${sampleCaptions[i]}</div>
+              <div class="video-metrics">
+                <span>👁️ ${views.toLocaleString()}</span>
+                <span>❤️ ${likes.toLocaleString()}</span>
+                <span>🔖 ${saves.toLocaleString()}</span>
+              </div>
+            </div>
+          </div>
+        `;
+        videosContainer.innerHTML += cardHTML;
+      }
+    }
+
+    // Formatting Helpers
+    function updateUI() {
+      document.getElementById('followerCount').innerText = dataStore.followers.toLocaleString();
+      document.getElementById('likesCount').innerText = dataStore.likes.toLocaleString();
+      document.getElementById('savesCount').innerText = dataStore.saves.toLocaleString();
+      document.getElementById('sharesCount').innerText = dataStore.shares.toLocaleString();
+    }
+
+    // Live Data Engine Simulation
+    function pushRealtimeData() {
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      // Generate random fluctuating deltas (positive or negative)
+      const fDelta = Math.floor(Math.random() * 41) - 15; 
+      const lDelta = Math.floor(Math.random() * 100) - 30;
+      const sDelta = Math.floor(Math.random() * 20) - 5;
+      const shDelta = Math.floor(Math.random() * 10) - 2;
+
+      dataStore.followers += fDelta;
+      dataStore.likes += lDelta;
+      dataStore.saves += sDelta;
+      dataStore.shares += shDelta;
+
+      dataStore.history.timestamps.push(now);
+      dataStore.history.followers.push(dataStore.followers);
+      dataStore.history.likes.push(dataStore.likes);
+      dataStore.history.saves.push(dataStore.saves);
+      dataStore.history.shares.push(dataStore.shares);
+
+      // Keep dynamic sliding window of 15 data points
+      if (dataStore.history.timestamps.length > 15) {
+        dataStore.history.timestamps.shift();
+        dataStore.history.followers.shift();
+        dataStore.history.likes.shift();
+        dataStore.history.saves.shift();
+        dataStore.history.shares.shift();
+      }
+
+      updateUI();
+      analyticsChart.update('none'); // Update without full redraw animation
+    }
+
+    function switchChartMetric(metric, element) {
+      currentMetric = metric;
+      document.querySelectorAll('.chart-btn').forEach(btn => btn.classList.remove('active'));
+      element.classList.add('active');
+
+      analyticsChart.data.datasets[0].label = metric.charAt(0).toUpperCase() + metric.slice(1);
+      analyticsChart.data.datasets[0].data = dataStore.history[metric];
+      analyticsChart.update();
+    }
+
+    function startTracking() {
+      const handle = document.getElementById('usernameInput').value.trim();
+      if (!handle) return;
+
+      currentAccount = handle.replace('@', '');
+      document.getElementById('accountHandle').innerText = '@' + currentAccount;
+
+      // Seed initial base data
+      dataStore.followers = Math.floor(Math.random() * 5000000) + 100000;
+      dataStore.likes = Math.floor(dataStore.followers * 0.25);
+      dataStore.saves = Math.floor(dataStore.followers * 0.04);
+      dataStore.shares = Math.floor(dataStore.followers * 0.02);
+
+      // Clear old history
+      dataStore.history.timestamps = [];
+      dataStore.history.followers = [];
+      dataStore.history.likes = [];
+      dataStore.history.saves = [];
+      dataStore.history.shares = [];
+
+      renderVideos();
+
+      if (updateInterval) clearInterval(updateInterval);
+
+      // Initial push & start interval loop every 2.5 seconds
+      pushRealtimeData();
+      updateInterval = setInterval(pushRealtimeData, 2500);
+    }
+
+    // Handle 'Enter' key on search input
+    document.getElementById('usernameInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') startTracking();
+    });
+
+    // Initialize default run
+    startTracking();
+  </script>
+</body>
+</html>
